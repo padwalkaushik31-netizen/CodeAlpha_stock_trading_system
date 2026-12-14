@@ -1,0 +1,90 @@
+CREATE DATABASE IF NOT EXISTS stock_trading_platform;
+USE stock_trading_platform;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(180) NOT NULL UNIQUE,
+  username VARCHAR(80) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  virtual_balance DECIMAL(19,4) NOT NULL DEFAULT 100000,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS stocks (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  symbol VARCHAR(20) NOT NULL UNIQUE,
+  company_name VARCHAR(160) NOT NULL,
+  current_price DECIMAL(19,4) NOT NULL,
+  previous_close DECIMAL(19,4) NOT NULL,
+  sector VARCHAR(80),
+  market_status VARCHAR(30) DEFAULT 'SIMULATED',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS portfolios (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL UNIQUE,
+  realized_profit_loss DECIMAL(19,4) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_holdings (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  portfolio_id BIGINT NOT NULL,
+  stock_id BIGINT NOT NULL,
+  quantity INT NOT NULL,
+  average_purchase_price DECIMAL(19,4) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_portfolio_stock (portfolio_id, stock_id),
+  FOREIGN KEY (portfolio_id) REFERENCES portfolios(id),
+  FOREIGN KEY (stock_id) REFERENCES stocks(id)
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  portfolio_id BIGINT NOT NULL,
+  stock_id BIGINT NOT NULL,
+  type VARCHAR(10) NOT NULL,
+  quantity INT NOT NULL,
+  price DECIMAL(19,4) NOT NULL,
+  total_amount DECIMAL(19,4) NOT NULL,
+  realized_profit_loss DECIMAL(19,4),
+  status VARCHAR(20) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (portfolio_id) REFERENCES portfolios(id),
+  FOREIGN KEY (stock_id) REFERENCES stocks(id)
+);
+
+CREATE TABLE IF NOT EXISTS watchlists (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  user_id BIGINT NOT NULL UNIQUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS watchlist_items (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  watchlist_id BIGINT NOT NULL,
+  stock_id BIGINT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_watchlist_stock (watchlist_id, stock_id),
+  FOREIGN KEY (watchlist_id) REFERENCES watchlists(id),
+  FOREIGN KEY (stock_id) REFERENCES stocks(id)
+);
+
+CREATE TABLE IF NOT EXISTS portfolio_snapshots (
+  id BIGINT PRIMARY KEY AUTO_INCREMENT,
+  portfolio_id BIGINT NOT NULL,
+  total_investment DECIMAL(19,4) NOT NULL,
+  current_value DECIMAL(19,4) NOT NULL,
+  snapshot_date DATE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_portfolio_snapshot_date (portfolio_id, snapshot_date),
+  FOREIGN KEY (portfolio_id) REFERENCES portfolios(id)
+);
